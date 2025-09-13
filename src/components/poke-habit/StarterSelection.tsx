@@ -14,8 +14,8 @@ interface StarterSelectionProps {
 export default function StarterSelection({ onSelectStarter }: StarterSelectionProps) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
-      <h1 className="text-5xl font-bold font-headline mb-4 text-slate-800">Welcome to PokeHabit!</h1>
-      <p className="text-xl text-slate-600 mb-10">Choose your partner to start your journey.</p>
+      <h1 className="text-5xl font-bold font-headline mb-4 text-slate-800">Choose Your Partner!</h1>
+      <p className="text-xl text-slate-600 mb-10">This Pokémon will accompany you on your journey.</p>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {STARTER_POKEMON_IDS.map(id => {

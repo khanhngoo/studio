@@ -10,14 +10,15 @@ import { Calendar } from '@/components/ui/calendar';
 import { PixelatedCard } from './PixelatedCard';
 import { CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
+import { TaskDifficulty } from '@/lib/types';
 
 interface TaskFormProps {
-  onAddTask: (title: string, difficulty: 'Easy' | 'Medium' | 'Hard', dueDate: Date) => void;
+  onAddTask: (title: string, difficulty: TaskDifficulty, dueDate: Date) => void;
 }
 
 export default function TaskForm({ onAddTask }: TaskFormProps) {
   const [title, setTitle] = useState('');
-  const [difficulty, setDifficulty] = useState<'Easy' | 'Medium' | 'Hard'>('Medium');
+  const [difficulty, setDifficulty] = useState<TaskDifficulty>('Medium');
   const [dueDate, setDueDate] = useState<Date | undefined>(new Date());
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -45,14 +46,16 @@ export default function TaskForm({ onAddTask }: TaskFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="difficulty">Difficulty</Label>
-            <Select onValueChange={(value: 'Easy' | 'Medium' | 'Hard') => setDifficulty(value)} value={difficulty}>
+            <Select onValueChange={(value: TaskDifficulty) => setDifficulty(value)} value={difficulty}>
               <SelectTrigger className="border-2 border-slate-500">
                 <SelectValue placeholder="Select difficulty" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="Trivia">Trivia</SelectItem>
                 <SelectItem value="Easy">Easy</SelectItem>
                 <SelectItem value="Medium">Medium</SelectItem>
                 <SelectItem value="Hard">Hard</SelectItem>
+                <SelectItem value="Extreme">Extreme</SelectItem>
               </SelectContent>
             </Select>
           </div>

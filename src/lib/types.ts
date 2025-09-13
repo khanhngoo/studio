@@ -10,6 +10,7 @@ export interface Pokemon {
 }
 
 export interface PlayerPokemon {
+  instanceId: string; // Unique instance ID for this specific pokemon
   id: number;
   name: string;
   type: PokemonType[];
@@ -22,10 +23,12 @@ export interface PlayerPokemon {
   evolvesTo?: number;
 }
 
+export type TaskDifficulty = 'Trivia' | 'Easy' | 'Medium' | 'Hard' | 'Extreme';
+
 export interface Task {
   id: string;
   title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
+  difficulty: TaskDifficulty;
   dueDate: Date;
   completed: boolean;
   pokemonId: number;
@@ -43,12 +46,25 @@ export interface ShopItem {
 
 export type Inventory = Record<ItemId, number>;
 
+export interface PlayerStats {
+  pokemonsCaptured: number;
+  uniquePokemonsCaptured: number;
+  battlesWon: number;
+  totalCoinsEarned: number;
+  tasksCompleted: number;
+  encountersByRating: Record<number, number>;
+}
+
+
 export interface PlayerState {
   hasChosenStarter: boolean;
-  equippedPokemon: PlayerPokemon | null;
+  name: string;
+  avatar: string;
+  equippedPokemonId: string | null; // instanceId of the equipped pokemon
+  pokemons: PlayerPokemon[];
   coins: number;
   inventory: Inventory;
-  capturedPokemonIds: number[];
+  stats: PlayerStats;
 }
 
 export type Encounter = {

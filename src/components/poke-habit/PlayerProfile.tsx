@@ -6,20 +6,27 @@ import { Progress } from '@/components/ui/progress';
 import { PixelatedCard } from './PixelatedCard';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { POKEMON_TYPE_COLORS } from '@/lib/constants';
+import { POKEMON_TYPE_COLORS, PLAYER_AVATARS } from '@/lib/constants';
 
 interface PlayerProfileProps {
   pokemon: PlayerPokemon;
+  avatar: string;
+  name: string;
 }
 
-export default function PlayerProfile({ pokemon }: PlayerProfileProps) {
+export default function PlayerProfile({ pokemon, avatar, name }: PlayerProfileProps) {
   const xpPercentage = (pokemon.currentXp / pokemon.xpToNextLevel) * 100;
 
   return (
     <PixelatedCard className="p-4">
-      <div className="flex items-center gap-4">
-        <div className="bg-white/50 border-2 border-slate-600 rounded p-1">
-          <Image src={pokemon.sprite} alt={pokemon.name} width={96} height={96} unoptimized />
+      <div className="flex items-end gap-2">
+        <div className="flex items-end -space-x-8">
+           <div className="bg-white/50 border-2 border-slate-600 rounded p-1 z-10">
+             <Image src={pokemon.sprite} alt={pokemon.name} width={96} height={96} unoptimized />
+           </div>
+           <div className="relative h-20 w-20">
+            <Image src={PLAYER_AVATARS[avatar]} alt={name} fill style={{ objectFit: 'contain', imageRendering: 'pixelated' }} unoptimized />
+           </div>
         </div>
         <div className="flex-1">
           <div className="flex justify-between items-baseline">

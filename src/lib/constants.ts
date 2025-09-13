@@ -15,6 +15,11 @@ export const POKEMON_DATA: Record<number, Pokemon> = {
   39: { id: 39, name: 'Jigglypuff', type: ['Normal'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/39.png', basePower: 30, starRating: 2 },
 };
 
+export const PLAYER_AVATARS: Record<string, string> = {
+  'boy': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/trainer/ethan.png',
+  'girl': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/trainer/lyra.png'
+}
+
 export const STARTER_POKEMON_IDS = [1, 4, 7];
 
 export const WILD_POKEMON_IDS = [10, 13, 16, 19, 25, 39];
@@ -45,6 +50,7 @@ export const createPlayerPokemon = (pokemonId: number): PlayerPokemon => {
 
   return {
     ...basePokemon,
+    instanceId: crypto.randomUUID(),
     level,
     currentXp: 0,
     xpToNextLevel: getXpForNextLevel(level),
