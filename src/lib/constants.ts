@@ -18,8 +18,8 @@ export const POKEMON_DATA: Record<number, Pokemon> = {
 };
 
 export const PLAYER_AVATARS: Record<string, string> = {
-  'boy': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/trainer/ethan.png',
-  'girl': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/trainer/lyra.png'
+  'boy': '/red.png',
+  'girl': '/leaf.png'
 }
 
 export const ITEM_SPRITES: Record<ItemId, string> = {
