@@ -1,4 +1,6 @@
-import type { Pokemon, ShopItem, PlayerPokemon, PokemonType } from './types';
+import type { Pokemon, ShopItem, PlayerPokemon, PokemonType, ItemId } from './types';
+
+export const MAX_PARTY_SIZE = 6;
 
 export const POKEMON_DATA: Record<number, Pokemon> = {
   1: { id: 1, name: 'Bulbasaur', type: ['Grass', 'Poison'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png', basePower: 45, starRating: 3 },
@@ -20,6 +22,14 @@ export const PLAYER_AVATARS: Record<string, string> = {
   'girl': 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/trainer/lyra.png'
 }
 
+export const ITEM_SPRITES: Record<ItemId, string> = {
+    pokeball: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png',
+    greatball: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png',
+    ultraball: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png',
+    masterball: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png',
+    potion: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/potion.png',
+}
+
 export const STARTER_POKEMON_IDS = [1, 4, 7];
 
 export const WILD_POKEMON_IDS = [10, 13, 16, 19, 25, 39];
@@ -36,7 +46,7 @@ export const getXpForNextLevel = (level: number) => {
   return Math.floor(Math.pow(level, 3) * 1.2);
 };
 
-export const createPlayerPokemon = (pokemonId: number): PlayerPokemon => {
+export const createPlayerPokemon = (pokemonId: number, capturedIn: ItemId = 'pokeball'): PlayerPokemon => {
   const basePokemon = POKEMON_DATA[pokemonId];
   const level = 5;
   const power = basePokemon.basePower + level * 2;
@@ -57,6 +67,7 @@ export const createPlayerPokemon = (pokemonId: number): PlayerPokemon => {
     power,
     evolvesAt,
     evolvesTo,
+    capturedIn,
   };
 };
 

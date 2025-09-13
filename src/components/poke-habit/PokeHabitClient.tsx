@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { PlayerState, Task, Encounter, BattleOutcome, PlayerPokemon, ItemId, TaskDifficulty } from '@/lib/types';
-import { POKEMON_DATA, WILD_POKEMON_IDS, createPlayerPokemon, getXpForNextLevel } from '@/lib/constants';
+import { POKEMON_DATA, WILD_POKEMON_IDS, createPlayerPokemon, getXpForNextLevel, MAX_PARTY_SIZE } from '@/lib/constants';
 import useLocalStorageState from '@/hooks/use-local-storage-state';
 import StarterSelection from './StarterSelection';
 import PlayerProfile from './PlayerProfile';
@@ -22,10 +22,12 @@ import CharacterSelection from './CharacterSelection';
 
 const INITIAL_PLAYER_STATE: PlayerState = {
   hasChosenStarter: false,
-  name: 'Trainer',
-  avatar: 'boy',
+  hasCreatedCharacter: false,
+  name: '',
+  avatar: '',
   equippedPokemonId: null,
-  pokemons: [],
+  party: [],
+  pc: [],
   coins: 500,
   inventory: {
     pokeball: 5,
@@ -45,7 +47,7 @@ const INITIAL_PLAYER_STATE: PlayerState = {
 };
 
 export default function PokeHabitClient() {
-  const [playerState, setPlayerState] = useLocalStorageState<PlayerState>('pokehabit_player_state_v2', INITIAL_PLAYER_STATE);
+  const [playerState, setPlayerState] = useLocalStorageState<PlayerState>('pokehabit_player_state_v3', INITIAL_PLAYER_STATE);
   const [tasks, setTasks] = useLocalStorageState<Task[]>('pokehabit_tasks', []);
   const [shopOpen, setShopOpen] = useState(false);
   const [pokedexOpen, setPokedexOpen] = useState(false);
@@ -55,7 +57,7 @@ export default function PokeHabitClient() {
   const { toast } = useToast();
   
   const handleSelectCharacter = (avatar: string, name: string) => {
-    setPlayerState(prev => ({ ...prev, avatar, name }));
+    setPlayerState(prev => ({ ...prev, avatar, name, hasCreatedCharacter: true }));
   }
 
   const handleSelectStarter = (pokemonId: number) => {
@@ -63,7 +65,7 @@ export default function PokeHabitClient() {
     setPlayerState(prev => ({
       ...prev,
       hasChosenStarter: true,
-      pokemons: [starterPokemon],
+      party: [starterPokemon],
       equippedPokemonId: starterPokemon.instanceId,
       stats: {
         ...prev.stats,
@@ -115,7 +117,7 @@ export default function PokeHabitClient() {
     if (!encounter || !playerState.equippedPokemonId) return;
 
     const { pokemon: wildPokemon, task } = encounter;
-    const equippedPokemon = playerState.pokemons.find(p => p.instanceId === playerState.equippedPokemonId);
+    const equippedPokemon = playerState.party.find(p => p.instanceId === playerState.equippedPokemonId);
     if (!equippedPokemon) return;
 
 
@@ -128,7 +130,7 @@ export default function PokeHabitClient() {
     });
 
     if (task.difficulty === 'Extreme') {
-      result.experienceGained = 999;
+      result.experienceGained = 9999;
     }
     
     let log = '';
@@ -136,9 +138,9 @@ export default function PokeHabitClient() {
       log = `You won! Gained ${result.coinsEarned} coins and ${result.experienceGained} XP.`;
       
       setPlayerState(prev => {
-        const currentPokemonIndex = prev.pokemons.findIndex(p => p.instanceId === prev.equippedPokemonId);
+        const currentPokemonIndex = prev.party.findIndex(p => p.instanceId === prev.equippedPokemonId);
         if (currentPokemonIndex === -1) return prev;
-        const currentPokemon = prev.pokemons[currentPokemonIndex];
+        const currentPokemon = prev.party[currentPokemonIndex];
         
         let { level, currentXp, xpToNextLevel, power } = currentPokemon;
         currentXp += result.experienceGained;
@@ -155,7 +157,7 @@ export default function PokeHabitClient() {
         toast({ title: "Victory!", description: `You defeated the wild ${wildPokemon.name}! ${levelUpLog}` });
 
         let updatedPokemon: PlayerPokemon = { ...currentPokemon, level, currentXp, xpToNextLevel, power };
-        const newPokemons = [...prev.pokemons];
+        const newParty = [...prev.party];
         
         // Evolution
         if (updatedPokemon.evolvesAt && updatedPokemon.level >= updatedPokemon.evolvesAt && updatedPokemon.evolvesTo) {
@@ -172,12 +174,12 @@ export default function PokeHabitClient() {
           updatedPokemon = evolvedPokemon;
         }
 
-        newPokemons[currentPokemonIndex] = updatedPokemon;
+        newParty[currentPokemonIndex] = updatedPokemon;
 
         return { 
           ...prev, 
           coins: prev.coins + result.coinsEarned,
-          pokemons: newPokemons,
+          party: newParty,
           stats: {
             ...prev.stats,
             battlesWon: prev.stats.battlesWon + 1,
@@ -196,7 +198,7 @@ export default function PokeHabitClient() {
       toast({ title: "A Draw!", description: `The wild ${wildPokemon.name} fled the battle.`});
     }
 
-    setBattleOutcome({ ...result, outcome: result.battleResult as 'win'|'lose'|'draw', log });
+    setBattleOutcome({ outcome: result.battleResult as 'win'|'lose'|'draw', log, ...result });
     setEncounter(null);
   };
   
@@ -206,24 +208,28 @@ export default function PokeHabitClient() {
     const { pokemon } = encounter;
     setPlayerState(prev => ({ ...prev, inventory: { ...prev.inventory, [ball]: prev.inventory[ball] - 1 } }));
     
-    // Simplified capture formula
-    const captureRate = (pokemon.basePower / 10) * (pokemon.starRating); // Higher power/stars = harder to catch
+    const captureRate = (pokemon.basePower / 10) * (pokemon.starRating);
     const ballMultiplier = { pokeball: 1, greatball: 1.5, ultraball: 2, masterball: 255 }[ball as 'pokeball' | 'greatball' | 'ultraball' | 'masterball'];
     const chance = Math.max(1, (255 - captureRate) * ballMultiplier / 255);
 
     if (Math.random() < chance) {
       toast({ title: 'Gotcha!', description: `${pokemon.name} was caught!` });
-      const newPokemon = createPlayerPokemon(pokemon.id);
+      const newPokemon = createPlayerPokemon(pokemon.id, ball);
       
       setPlayerState(prev => {
-        const isNewCapture = !prev.pokemons.some(p => p.id === pokemon.id);
+        const isNewSpecies = !([...prev.party, ...prev.pc].some(p => p.id === pokemon.id));
+        const destination = prev.party.length < MAX_PARTY_SIZE ? 'party' : 'pc';
+        
+        toast({ title: `${newPokemon.name} was sent to the ${destination.toUpperCase()}!` });
+
         return {
           ...prev,
-          pokemons: [...prev.pokemons, newPokemon],
+          party: destination === 'party' ? [...prev.party, newPokemon] : prev.party,
+          pc: destination === 'pc' ? [...prev.pc, newPokemon] : prev.pc,
           stats: {
             ...prev.stats,
             pokemonsCaptured: prev.stats.pokemonsCaptured + 1,
-            uniquePokemonsCaptured: prev.stats.uniquePokemonsCaptured + (isNewCapture ? 1 : 0),
+            uniquePokemonsCaptured: prev.stats.uniquePokemonsCaptured + (isNewSpecies ? 1 : 0),
           }
         }
       });
@@ -241,11 +247,42 @@ export default function PokeHabitClient() {
 
   const handleEquipPokemon = (instanceId: string) => {
     setPlayerState(prev => ({...prev, equippedPokemonId: instanceId}));
-    setPokedexOpen(false);
-    toast({ title: 'Pokémon Switched!' });
+    toast({ title: 'Pokémon Switched!', description: 'Your new partner is ready for battle.' });
   }
 
-  if (!playerState.name || !playerState.avatar) {
+  const handleStorageAction = (instanceId: string, action: 'store' | 'retrieve') => {
+    setPlayerState(prev => {
+      if (action === 'store') {
+        const pokemonToStore = prev.party.find(p => p.instanceId === instanceId);
+        if (!pokemonToStore || prev.party.length <= 1) {
+          toast({ variant: 'destructive', title: "Cannot store last Pokémon in party." });
+          return prev;
+        }
+        if (instanceId === prev.equippedPokemonId) {
+            toast({ variant: 'destructive', title: "Cannot store equipped Pokémon."});
+            return prev;
+        }
+        const newParty = prev.party.filter(p => p.instanceId !== instanceId);
+        const newPc = [...prev.pc, pokemonToStore];
+        toast({ title: `${pokemonToStore.name} sent to PC.` });
+        return { ...prev, party: newParty, pc: newPc };
+      } else { // retrieve
+        if (prev.party.length >= MAX_PARTY_SIZE) {
+          toast({ variant: 'destructive', title: "Your party is full!" });
+          return prev;
+        }
+        const pokemonToRetrieve = prev.pc.find(p => p.instanceId === instanceId);
+        if (!pokemonToRetrieve) return prev;
+        
+        const newPc = prev.pc.filter(p => p.instanceId !== instanceId);
+        const newParty = [...prev.party, pokemonToRetrieve];
+        toast({ title: `${pokemonToRetrieve.name} added to party.` });
+        return { ...prev, party: newParty, pc: newPc };
+      }
+    });
+  }
+
+  if (!playerState.hasCreatedCharacter) {
       return <CharacterSelection onSelectCharacter={handleSelectCharacter} />;
   }
   
@@ -253,7 +290,7 @@ export default function PokeHabitClient() {
     return <StarterSelection onSelectStarter={handleSelectStarter} />;
   }
   
-  const equippedPokemon = playerState.pokemons.find(p => p.instanceId === playerState.equippedPokemonId);
+  const equippedPokemon = playerState.party.find(p => p.instanceId === playerState.equippedPokemonId);
   const { coins, avatar, name } = playerState;
 
   return (
@@ -288,7 +325,7 @@ export default function PokeHabitClient() {
       </div>
       
       <ShopModal isOpen={shopOpen} onClose={() => setShopOpen(false)} playerState={playerState} setPlayerState={setPlayerState} />
-      {pokedexOpen && <PokedexModal isOpen={pokedexOpen} onClose={() => setPokedexOpen(false)} pokemons={playerState.pokemons} onEquip={handleEquipPokemon} equippedId={playerState.equippedPokemonId} />}
+      {pokedexOpen && <PokedexModal isOpen={pokedexOpen} onClose={() => setPokedexOpen(false)} party={playerState.party} pc={playerState.pc} onEquip={handleEquipPokemon} onStorageAction={handleStorageAction} equippedId={playerState.equippedPokemonId} />}
       {achievementsOpen && <AchievementsModal isOpen={achievementsOpen} onClose={() => setAchievementsOpen(false)} playerState={playerState} />}
       {encounter && <EncounterModal encounter={encounter} onFight={handleFight} onCapture={handleCapture} onRun={handleRun} inventory={playerState.inventory} />}
       {battleOutcome && <BattleResultModal result={battleOutcome} onClose={() => setBattleOutcome(null)} />}

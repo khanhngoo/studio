@@ -9,6 +9,8 @@ export interface Pokemon {
   starRating: 1 | 2 | 3 | 4 | 5;
 }
 
+export type ItemId = 'pokeball' | 'greatball' | 'ultraball' | 'masterball' | 'potion';
+
 export interface PlayerPokemon {
   instanceId: string; // Unique instance ID for this specific pokemon
   id: number;
@@ -21,6 +23,7 @@ export interface PlayerPokemon {
   power: number;
   evolvesAt?: number;
   evolvesTo?: number;
+  capturedIn: ItemId;
 }
 
 export type TaskDifficulty = 'Trivia' | 'Easy' | 'Medium' | 'Hard' | 'Extreme';
@@ -33,8 +36,6 @@ export interface Task {
   completed: boolean;
   pokemonId: number;
 }
-
-export type ItemId = 'pokeball' | 'greatball' | 'ultraball' | 'masterball' | 'potion';
 
 export interface ShopItem {
   id: ItemId;
@@ -58,10 +59,12 @@ export interface PlayerStats {
 
 export interface PlayerState {
   hasChosenStarter: boolean;
+  hasCreatedCharacter: boolean;
   name: string;
   avatar: string;
   equippedPokemonId: string | null; // instanceId of the equipped pokemon
-  pokemons: PlayerPokemon[];
+  party: PlayerPokemon[];
+  pc: PlayerPokemon[];
   coins: number;
   inventory: Inventory;
   stats: PlayerStats;
